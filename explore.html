@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MentalStats: Explore</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/webp" href="assets/icons/mentalstats_icon.webp">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
@@ -14,47 +15,78 @@
 <body>
     <header>
         <div class="header-container">
+            <div class="header-logo">
+                <img src="assets/icons/mentalstats_icon.webp" alt="MentalStats logo">
+            </div>
             <h1>MentalStats</h1>
+            <p class="header-subtitle">Student Mental Health Statistics</p>
         </div>
     </header>
     <main>
         <div class="layout-wrapper">
             <nav class="sidebar">
+                <p class="nav-title">Menu</p>
                 <ul class="nav-links">
-                    <li><a href="index.html">Dashboard</a></li>
-                    <li><a href="analytics.html">Analytics</a></li>
-                    <li><a href="demographics.html">Demographics</a></li>
-                    <li><a href="#" class="active">Explore</a></li>
+                    <li>
+                        <a href="index.html">
+                            <img class="nav-icon" src="assets/icons/dashboard_icon.webp" alt="">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="analytics.html">
+                            <img class="nav-icon" src="assets/icons/analytics_icon.webp" alt="">
+                            Analytics
+                        </a>
+                    </li>
+                    <li>
+                        <a href="demographics.html">
+                            <img class="nav-icon" src="assets/icons/demographics_icon.webp" alt="">
+                            Demographics
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="active" aria-current="page">
+                            <img class="nav-icon" src="assets/icons/explore_icon.webp" alt="">
+                            Explore
+                        </a>
+                    </li>
                 </ul>
             </nav>
             <div class="main-container">
-                
+                <div class="main-head-container">
+                    <div class="main-head">
+                        <h1>Explore Dataset</h1>
+                        <p>Browse every survey response and filter by month, course, gender, or stress level.</p>
+                    </div>
+                </div>
+
                 <div class="controls-container">
                     <div class="control-group">
-                        <label>Start Month:</label>
+                        <label for="startMonth">Start Month:</label>
                         <select id="startMonth"></select>
                     </div>
                     <div class="control-group">
-                        <label>End Month:</label>
+                        <label for="endMonth">End Month:</label>
                         <select id="endMonth"></select>
                     </div>
 
                     <div class="control-group">
-                        <label>Filter by Course:</label>
+                        <label for="courseFilter">Filter by Course:</label>
                         <select id="courseFilter">
                             <option value="all">All Courses</option>
                             </select>
                     </div>
 
                     <div class="control-group">
-                        <label>Filter by Gender:</label>
+                        <label for="genderFilter">Filter by Gender:</label>
                         <select id="genderFilter">
                             <option value="all">All Genders</option>
                             </select>
                     </div>
 
                     <div class="control-group">
-                        <label>Stress Level:</label>
+                        <label for="severityFilter">Stress Level:</label>
                         <select id="severityFilter">
                             <option value="default">No Sort</option>
                             <option value="desc">High to Low</option>
@@ -67,6 +99,11 @@
                                 <option value="Low">Low (0-20)</option>
                             </optgroup>
                         </select>
+                    </div>
+
+                    <div class="results-container">
+                        <p id="resultsCount" class="results-count">Loading responses...</p>
+                        <button type="button" id="resetFilters" class="reset-button">Reset Filters</button>
                     </div>
                 </div>
                 <div class="table-wrapper">
@@ -182,6 +219,7 @@
             document.getElementById("courseFilter").addEventListener("change", updateTable);
             document.getElementById("genderFilter").addEventListener("change", updateTable);
             document.getElementById("severityFilter").addEventListener("change", updateTable);
+            document.getElementById("resetFilters").addEventListener("click", resetFilters);
 
             updateTable();
 
@@ -204,6 +242,22 @@
             if (defaultIndex !== null) select.selectedIndex = defaultIndex;
         }
 
+        // Reset Filters (Back to Defaults)
+        function resetFilters() {
+            document.getElementById("startMonth").selectedIndex = 0;
+            document.getElementById("endMonth").selectedIndex = uniqueMonths.length - 1;
+            document.getElementById("courseFilter").value = "all";
+            document.getElementById("genderFilter").value = "all";
+            document.getElementById("severityFilter").value = "default";
+            updateTable();
+        }
+
+        // Update Results Count
+        function updateResultsCount(shown) {
+            document.getElementById("resultsCount").innerHTML =
+                `Showing <strong>${shown}</strong> of <strong>${rawData.length}</strong> responses`;
+        }
+
         // Update Table
         function updateTable() {
             // Get Values
@@ -219,6 +273,7 @@
 
             if (startIndex > endIndex) {
                 document.querySelector("tbody").innerHTML = "<tr><td colspan='5' style='text-align:center; padding:20px;'>Invalid Date Range</td></tr>";
+                updateResultsCount(0);
                 return;
             }
             const validMonths = uniqueMonths.slice(startIndex, endIndex + 1);
@@ -248,6 +303,7 @@
             }
 
             // Render
+            updateResultsCount(filtered.length);
             const tbody = d3.select("tbody");
             tbody.html("");
 

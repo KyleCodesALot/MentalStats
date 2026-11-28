@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MentalStats: Demographics</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/webp" href="assets/icons/mentalstats_icon.webp">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
@@ -14,25 +15,57 @@
 <body>
     <header>
         <div class="header-container">
+            <div class="header-logo">
+                <img src="assets/icons/mentalstats_icon.webp" alt="MentalStats logo">
+            </div>
             <h1>MentalStats</h1>
+            <p class="header-subtitle">Student Mental Health Statistics</p>
         </div>
     </header>
     <main>
         <div class="layout-wrapper">
             <nav class="sidebar">
+                <p class="nav-title">Menu</p>
                 <ul class="nav-links">
-                    <li><a href="index.html">Dashboard</a></li>
-                    <li><a href="analytics.html">Analytics</a></li>
-                    <li><a href="#" class="active">Demographics</a></li>
-                    <li><a href="explore.html">Explore</a></li>
+                    <li>
+                        <a href="index.html">
+                            <img class="nav-icon" src="assets/icons/dashboard_icon.webp" alt="">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="analytics.html">
+                            <img class="nav-icon" src="assets/icons/analytics_icon.webp" alt="">
+                            Analytics
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="active" aria-current="page">
+                            <img class="nav-icon" src="assets/icons/demographics_icon.webp" alt="">
+                            Demographics
+                        </a>
+                    </li>
+                    <li>
+                        <a href="explore.html">
+                            <img class="nav-icon" src="assets/icons/explore_icon.webp" alt="">
+                            Explore
+                        </a>
+                    </li>
                 </ul>
             </nav>
             <div class="main-container">
-                
+                <div class="main-head-container">
+                    <div class="main-head">
+                        <h1>Demographics Overview</h1>
+                        <p>A breakdown of survey respondents by age, gender, and course/program.</p>
+                    </div>
+                </div>
+
                 <div class="chart-container">
                     <div class="chart-card">
                         <div class="chart-header">
                             <h2>Ages of Samples</h2>
+                            <p>Number of respondents per age.</p>
                         </div>
                             <div class="controls">
                                 <label for="ageSort" class="label-style">Sort by:</label>
@@ -46,8 +79,12 @@
                     </div>
 
                     <div class="donut-chart-container">
-                        <h2>Gender of Samples</h2>
+                        <div class="chart-header">
+                            <h2>Gender of Samples</h2>
+                            <p>Share of respondents by gender.</p>
+                        </div>
                         <div id="genderChart" class="d3-container" style="height: 300px;"></div>
+                        <div id="genderLegend" class="chart-legend"></div>
                     </div>
                 </div>
 
@@ -56,7 +93,7 @@
                         <div class="bar1-chart-header">
                             <h2>Course Demographics</h2>
                             <div class="controls-2">
-                                <label style="color: black;">Sort By:</label>
+                                <label for="courseSort" class="label-style">Sort By:</label>
                                 <select id="courseSort">
                                     <option value="default">Name (A-Z)</option>
                                     <option value="high-low" selected>Count (High-Low)</option>
@@ -71,7 +108,7 @@
                         <div class="bar2-chart-header">
                             <h2>Average Stress Index by Course & Gender</h2>
                             <div class="controls-2">
-                                <label style="color: white;">Sort By:</label>
+                                <label for="stressSort" class="label-style">Sort By:</label>
                                 <select id="stressSort">
                                     <option value="default">Name (A-Z)</option>
                                     <option value="high-low">Avg Stress (High-Low)</option>
@@ -246,6 +283,7 @@
             svg.selectAll("rect").data(data).join("rect")
                 .attr("x", d => x(d.label)).attr("y", d => y(d.value))
                 .attr("width", x.bandwidth()).attr("height", d => h - y(d.value))
+                .attr("rx", 4)
                 .attr("fill", "#36A2EB")
                 .on("mouseover", (e, d) => showTooltip(e, `Age ${d.label}: ${d.value} students`))
                 .on("mouseout", hideTooltip);
@@ -268,7 +306,7 @@
                 .append("g").attr("transform", `translate(${width/2},${height/2})`);
 
             // 3. Setup Arc & Pie
-            const color = d3.scaleOrdinal().range(["#FF6384", "#36A2EB", "#FFCE56"]);
+            const color = d3.scaleOrdinal().range(["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0"]);
             const pie = d3.pie().value(d => d.value).sort(null); // .sort(null) keeps order consistent
             const arc = d3.arc().innerRadius(radius * 0.6).outerRadius(radius);
 
@@ -278,30 +316,40 @@
                 .join('path')
                 .attr('d', arc)
                 .attr('fill', d => color(d.data.label))
-                .attr("stroke", "white")
+                .attr("class", "donut-slice")
                 .style("stroke-width", "2px")
                 .on("mouseover", (e, d) => showTooltip(e, `${d.data.label}: ${d.data.value}`))
                 .on("mouseout", hideTooltip);
 
-            // 5. Add Numbers Inside Slices
+            // 5. Add Numbers Inside Slices (skips slices too thin to fit a label)
             svg.selectAll('.slice-label')
                 .data(pie(data))
                 .join('text')
-                .text(d => d.data.value) // Displays the number 
-                .attr("transform", d => `translate(${arc.centroid(d)})`) 
+                .text(d => (d.endAngle - d.startAngle) > 0.3 ? d.data.value : "") // Displays the number
+                .attr("transform", d => `translate(${arc.centroid(d)})`)
+                .attr("class", "donut-slice-label")
                 .style("text-anchor", "middle")
-                .style("font-size", "12px")
-                .style("fill", "white") 
-                .style("font-weight", "bold")
-                .style("pointer-events", "none"); 
+                .attr("dy", "0.35em");
 
             // 6. Draw Total in Center
             svg.append("text")
                 .attr("text-anchor", "middle")
-                .attr("dy", "0.35em") 
-                .style("font-size", "14px")
-                .style("fill", "#333")
+                .attr("dy", "0.35em")
+                .attr("class", "donut-center-text")
                 .text("Total: " + rawDataGlobal.length);
+
+            // 7. Draw Legend (Every Gender + Count)
+            const legend = d3.select("#genderLegend").html("");
+            const legendItems = legend.selectAll(".legend-item")
+                .data(data)
+                .join("span")
+                .attr("class", "legend-item");
+
+            legendItems.append("span")
+                .attr("class", "legend-swatch")
+                .style("background-color", d => color(d.label));
+            legendItems.append("span").text(d => d.label);
+            legendItems.append("span").attr("class", "legend-value").text(d => d.value);
         }
 
         // Chart 3: Course Chart
@@ -335,15 +383,15 @@
             // Define a palette of colors to cycle through
             const colorPalette = [
                 "#36A2EB", "#FF6384", "#4BC0C0", "#FF9900", "#9966FF", 
-                "#FFCD56", "#115c19", "#3366CC", "#DC3912", "#109618"
+                "#FFCD56", "#3FAF4F", "#3366CC", "#DC3912", "#109618"
             ];
             const colorScale = d3.scaleOrdinal()
                 .domain(data.map(d => d.label))
                 .range(colorPalette);
 
             // 5. Draw Axes
-            svg.append("g").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x)).attr("class", "light-theme-axis");
-            svg.append("g").call(d3.axisLeft(y)).attr("class", "light-theme-axis");
+            svg.append("g").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x)).attr("class", "dark-theme-axis");
+            svg.append("g").call(d3.axisLeft(y)).attr("class", "dark-theme-axis");
 
             // 6. Draw Bars with Multiple Colors
             svg.selectAll("rect").data(data).join("rect")
@@ -351,6 +399,7 @@
                 .attr("y", d => y(d.label))
                 .attr("width", d => x(d.value))
                 .attr("height", y.bandwidth())
+                .attr("rx", 4)
                 .attr("fill", d => colorScale(d.label)) // <--- Apply Color Scale Here
                 .on("mouseover", (e, d) => showTooltip(e, `${d.label}: ${d.value}`))
                 .on("mouseout", hideTooltip);
@@ -394,7 +443,7 @@
 
             // 5. Setup Dimensions
             const { width, height } = getDimensions("averageStressChart");
-            const margin = {top: 40, right: 20, bottom: 100, left: 40}; 
+            const margin = {top: 40, right: 20, bottom: 125, left: 40}; // Extra bottom space for long rotated course names
             const w = width - margin.left - margin.right;
             const h = height - margin.top - margin.bottom;
 
@@ -432,7 +481,7 @@
             const legend = svg.append("g").attr("transform", `translate(${w - 70}, -30)`);
             subgroups.forEach((gender, i) => {
                 legend.append("rect").attr("y", i * 20).attr("width", 10).attr("height", 10).attr("fill", color(gender));
-                legend.append("text").attr("x", 15).attr("y", i * 20 + 9).text(gender).style("fill", "white").style("font-size", "10px");
+                legend.append("text").attr("x", 15).attr("y", i * 20 + 9).text(gender).attr("class", "dark-theme-label");
             });
         }
     </script>
